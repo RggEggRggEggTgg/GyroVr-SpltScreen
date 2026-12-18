@@ -23,7 +23,15 @@ public final class SplitScreenRenderer {
     private SplitScreenRenderer() {}
 
     public static boolean toggle() {
-        enabled = !enabled;
+        setEnabled(!enabled);
+        return enabled;
+    }
+
+    public static void setEnabled(boolean value) {
+        enabled = value;
+    }
+
+    public static boolean isEnabled() {
         return enabled;
     }
 

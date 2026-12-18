@@ -24,7 +24,7 @@ public final class GyroVRClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        SplitScreenRenderer.setEnabled(readSetting());
+        readSettings();
 
         toggleKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.gyrovr.toggle",
@@ -36,7 +36,7 @@ public final class GyroVRClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (toggleKey.wasPressed()) {
                 boolean enabled = SplitScreenRenderer.toggle();
-                saveSetting(enabled);
+                saveSettings();
                 if (client.player != null) {
                     client.player.sendMessage(
                             Text.literal("GyroVR multi-view: " + (enabled ? "ON" : "OFF")),
@@ -51,16 +51,27 @@ public final class GyroVRClient implements ClientModInitializer {
 
             int x = scaledWidth / 2 - 100;
             int y = scaledHeight - 52;
-            ButtonWidget button = ButtonWidget.builder(
+
+            ButtonWidget toggleButton = ButtonWidget.builder(
                     settingLabel(),
                     widget -> {
-                        boolean enabled = SplitScreenRenderer.toggle();
-                        saveSetting(enabled);
+                        SplitScreenRenderer.toggle();
+                        saveSettings();
                         widget.setMessage(settingLabel());
+                    }
+            ).dimensions(x, y - 24, 200, 20).build();
+
+            ButtonWidget sizeButton = ButtonWidget.builder(
+                    sizeLabel(),
+                    widget -> {
+                        SplitScreenRenderer.cycleSize();
+                        saveSettings();
+                        widget.setMessage(sizeLabel());
                     }
             ).dimensions(x, y, 200, 20).build();
 
-            ((ScreenAccessor) screen).gyrovr$addDrawableChild(button);
+            ((ScreenAccessor) screen).gyrovr$addDrawableChild(toggleButton);
+            ((ScreenAccessor) screen).gyrovr$addDrawableChild(sizeButton);
         });
     }
 
@@ -71,20 +82,30 @@ public final class GyroVRClient implements ClientModInitializer {
                         : Text.translatable("options.off"));
     }
 
-    private static boolean readSetting() {
+    private static Text sizeLabel() {
+        return Text.literal("VR panel size: " + SplitScreenRenderer.getSizePercent() + "%");
+    }
+
+    private static void readSettings() {
         try {
-            if (!Files.exists(CONFIG)) return false;
+            if (!Files.exists(CONFIG)) return;
             String json = Files.readString(CONFIG);
-            return json.contains("\"multiView\": true");
-        } catch (IOException ignored) {
-            return false;
+            SplitScreenRenderer.setEnabled(json.contains("\"multiView\": true"));
+            java.util.regex.Matcher matcher =
+                    java.util.regex.Pattern.compile("\"sizeLevel\"\\s*:\\s*(\\d+)").matcher(json);
+            if (matcher.find()) {
+                SplitScreenRenderer.setSizeLevel(Integer.parseInt(matcher.group(1)));
+            }
+        } catch (Exception ignored) {
+            // Keep default settings if the config is missing or invalid.
         }
     }
 
-    private static void saveSetting(boolean enabled) {
+    private static void saveSettings() {
         try {
             Files.createDirectories(CONFIG.getParent());
-            Files.writeString(CONFIG, "{\n  \"multiView\": " + enabled + "\n}\n");
+            Files.writeString(CONFIG, "{\n  \"multiView\": " + SplitScreenRenderer.isEnabled()
+                    + ",\n  \"sizeLevel\": " + SplitScreenRenderer.getSizeLevel() + "\n}\n");
         } catch (IOException ignored) {
             // The current session still works if the setting cannot be saved.
         }

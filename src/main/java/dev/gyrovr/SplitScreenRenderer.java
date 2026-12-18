@@ -142,13 +142,63 @@ public final class SplitScreenRenderer {
         Matrix4f matrix = context.getMatrices().peek().getPositionMatrix();
         BufferBuilder buffer = Tessellator.getInstance().getBuffer();
         buffer.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE);
-        buffer.vertex(matrix, x, bottom, 0).texture(u0, v0).next();
-        buffer.vertex(matrix, right, bottom, 0).texture(u1, v0).next();
-        buffer.vertex(matrix, right, y, 0).texture(u1, v1).next();
-        buffer.vertex(matrix, x, y, 0).texture(u0, v1).next();
+
+        // Render a curved grid instead of a flat quad. This applies barrel
+        // pre-distortion so the image looks natural when viewed through VR lenses.
+        final int segments = 40;
+        final float distortion = 0.22f;
+        for (int row = 0; row < segments; row++) {
+            float ny0 = -1.0f + 2.0f * row / segments;
+            float ny1 = -1.0f + 2.0f * (row + 1) / segments;
+            for (int col = 0; col < segments; col++) {
+                float nx0 = -1.0f + 2.0f * col / segments;
+                float nx1 = -1.0f + 2.0f * (col + 1) / segments;
+
+                float[] p0 = distort(nx0, ny0, distortion);
+                float[] p1 = distort(nx1, ny0, distortion);
+                float[] p2 = distort(nx1, ny1, distortion);
+                float[] p3 = distort(nx0, ny1, distortion);
+
+                // Leave pixels outside the lens circle black instead of stretching edges.
+                if (!insideLens(p0) || !insideLens(p1)
+                        || !insideLens(p2) || !insideLens(p3)) {
+                    continue;
+                }
+
+                float px0 = x + (nx0 + 1.0f) * 0.5f * size;
+                float px1 = x + (nx1 + 1.0f) * 0.5f * size;
+                float py0 = y + (1.0f - (ny0 + 1.0f) * 0.5f) * size;
+                float py1 = y + (1.0f - (ny1 + 1.0f) * 0.5f) * size;
+
+                float tu0 = u0 + (p0[0] + 1.0f) * 0.5f * (u1 - u0);
+                float tv0 = v0 + (p0[1] + 1.0f) * 0.5f * (v1 - v0);
+                float tu1 = u0 + (p1[0] + 1.0f) * 0.5f * (u1 - u0);
+                float tv1 = v0 + (p1[1] + 1.0f) * 0.5f * (v1 - v0);
+                float tu2 = u0 + (p2[0] + 1.0f) * 0.5f * (u1 - u0);
+                float tv2 = v0 + (p2[1] + 1.0f) * 0.5f * (v1 - v0);
+                float tu3 = u0 + (p3[0] + 1.0f) * 0.5f * (u1 - u0);
+                float tv3 = v0 + (p3[1] + 1.0f) * 0.5f * (v1 - v0);
+
+                buffer.vertex(matrix, px0, py0, 0).texture(tu0, tv0).next();
+                buffer.vertex(matrix, px1, py0, 0).texture(tu1, tv1).next();
+                buffer.vertex(matrix, px1, py1, 0).texture(tu2, tv2).next();
+                buffer.vertex(matrix, px0, py1, 0).texture(tu3, tv3).next();
+            }
+        }
         BufferRenderer.drawWithGlobalProgram(buffer.end());
 
         RenderSystem.depthMask(true);
         RenderSystem.enableDepthTest();
     }
+    private static float[] distort(float x, float y, float strength) {
+        float radiusSquared = x * x + y * y;
+        float factor = 1.0f + strength * radiusSquared;
+        return new float[]{x * factor, y * factor};
+    }
+
+    private static boolean insideLens(float[] point) {
+        return point[0] >= -1.0f && point[0] <= 1.0f
+                && point[1] >= -1.0f && point[1] <= 1.0f;
+    }
+
 }

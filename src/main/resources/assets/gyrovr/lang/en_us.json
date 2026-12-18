@@ -1,4 +1,5 @@
 {
-  "key.gyrovr.toggle": "Toggle VR split screen",
-  "category.gyrovr": "GyroVR"
+  "key.gyrovr.toggle": "Toggle VR multi-view",
+  "category.gyrovr": "GyroVR",
+  "gui.gyrovr.multiview": "Multi-view: %s"
 }

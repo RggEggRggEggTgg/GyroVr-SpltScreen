@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "gyrovr",
+  "version": "${version}",
+  "name": "GyroVR Split Screen",
+  "description": "A simple side-by-side VR-style display toggle for Minecraft 1.20.1.",
+  "authors": ["GyroVR"],
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.gyrovr.GyroVRClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.14.0",
+    "minecraft": "1.20.1",
+    "java": ">=17",
+    "fabric-api": "*"
+  }
+}

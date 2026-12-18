@@ -12,9 +12,11 @@ import org.lwjgl.opengl.GL11;
 
 public final class SplitScreenRenderer {
     private static boolean enabled = false;
+    private static int sizeLevel = 3;
     private static int copiedTexture = -1;
     private static int textureWidth = -1;
     private static int textureHeight = -1;
+    private static final float[] SIZE_FACTORS = {0.55f, 0.65f, 0.75f, 0.85f, 0.95f};
 
     static {
         HudRenderCallback.EVENT.register(SplitScreenRenderer::render);
@@ -33,6 +35,23 @@ public final class SplitScreenRenderer {
 
     public static boolean isEnabled() {
         return enabled;
+    }
+
+    public static int getSizeLevel() {
+        return sizeLevel;
+    }
+
+    public static void setSizeLevel(int value) {
+        sizeLevel = Math.max(0, Math.min(SIZE_FACTORS.length - 1, value));
+    }
+
+    public static int cycleSize() {
+        sizeLevel = (sizeLevel + 1) % SIZE_FACTORS.length;
+        return sizeLevel;
+    }
+
+    public static int getSizePercent() {
+        return Math.round(SIZE_FACTORS[sizeLevel] * 100);
     }
 
     private static void render(DrawContext context, float tickDelta) {
@@ -70,29 +89,64 @@ public final class SplitScreenRenderer {
 
         int screenWidth = window.getScaledWidth();
         int screenHeight = window.getScaledHeight();
+
+        // The black canvas creates the empty space around the two separate VR viewports.
+        context.fill(0, 0, screenWidth, screenHeight, 0xFF000000);
+
         int halfWidth = screenWidth / 2;
+        int maxSquare = Math.max(1, Math.min(halfWidth - 12, screenHeight - 12));
+        int squareSize = Math.max(1, Math.round(maxSquare * SIZE_FACTORS[sizeLevel]));
+        int centerY = screenHeight / 2;
+        int leftCenterX = halfWidth / 2;
+        int rightCenterX = halfWidth + (screenWidth - halfWidth) / 2;
+
+        drawPanel(context, leftCenterX - squareSize / 2, centerY - squareSize / 2,
+                squareSize, fbWidth, fbHeight);
+        drawPanel(context, rightCenterX - squareSize / 2, centerY - squareSize / 2,
+                squareSize, fbWidth, fbHeight);
+    }
+
+    private static void drawPanel(DrawContext context, int x, int y, int size,
+                                  int fbWidth, int fbHeight) {
+        int border = Math.max(2, size / 45);
+        int right = x + size;
+        int bottom = y + size;
+
+        // Layered bevel gives each square a raised, slightly convex-looking edge.
+        context.fill(x - border, y - border, right + border, bottom + border, 0xFF555555);
+        context.fill(x - border, y - border, right + border, y + 1, 0xFFB0B0B0);
+        context.fill(x - border, y - border, x + 1, bottom + border, 0xFF858585);
+        context.fill(x - border, bottom - 1, right + border, bottom + border, 0xFF151515);
+        context.fill(right - 1, y - border, right + border, bottom + border, 0xFF151515);
+
+        float u0 = 0.0f, u1 = 1.0f, v0 = 0.0f, v1 = 1.0f;
+        if (fbWidth > fbHeight) {
+            float visibleU = (float) fbHeight / (float) fbWidth;
+            u0 = (1.0f - visibleU) * 0.5f;
+            u1 = u0 + visibleU;
+        } else if (fbHeight > fbWidth) {
+            float visibleV = (float) fbWidth / (float) fbHeight;
+            v0 = (1.0f - visibleV) * 0.5f;
+            v1 = v0 + visibleV;
+        }
 
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
         RenderSystem.disableBlend();
         RenderSystem.setShader(GameRenderer::getPositionTexProgram);
         RenderSystem.setShaderTexture(0, copiedTexture);
+        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
 
         Matrix4f matrix = context.getMatrices().peek().getPositionMatrix();
-        drawEye(matrix, 0, 0, halfWidth, screenHeight);
-        drawEye(matrix, halfWidth, 0, screenWidth, screenHeight);
+        BufferBuilder buffer = Tessellator.getInstance().getBuffer();
+        buffer.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE);
+        buffer.vertex(matrix, x, bottom, 0).texture(u0, v0).next();
+        buffer.vertex(matrix, right, bottom, 0).texture(u1, v0).next();
+        buffer.vertex(matrix, right, y, 0).texture(u1, v1).next();
+        buffer.vertex(matrix, x, y, 0).texture(u0, v1).next();
+        BufferRenderer.drawWithGlobalProgram(buffer.end());
 
         RenderSystem.depthMask(true);
         RenderSystem.enableDepthTest();
-    }
-
-    private static void drawEye(Matrix4f matrix, int left, int top, int right, int bottom) {
-        BufferBuilder buffer = Tessellator.getInstance().getBuffer();
-        buffer.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE);
-        buffer.vertex(matrix, left, bottom, 0).texture(0.0f, 0.0f).next();
-        buffer.vertex(matrix, right, bottom, 0).texture(1.0f, 0.0f).next();
-        buffer.vertex(matrix, right, top, 0).texture(1.0f, 1.0f).next();
-        buffer.vertex(matrix, left, top, 0).texture(0.0f, 1.0f).next();
-        BufferRenderer.drawWithGlobalProgram(buffer.end());
     }
 }

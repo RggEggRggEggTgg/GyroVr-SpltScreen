@@ -1,12 +1,14 @@
 # GyroVR Split Screen (Fabric 1.20.1)
 
-A client-side Fabric mod that duplicates the final rendered game image into two side-by-side panels.
+A client-side Fabric mod that displays the game in two side-by-side panels for a phone VR headset.
 
-## Toggle
-Press **V** to turn split-screen mode on or off. It is off by default.
+## Multi-view setting
+Open **Options** in Minecraft and use the **Multi-view: ON/OFF** button near the bottom. The setting is saved in `config/gyrovr.json`.
+
+You can also press **V** to toggle multi-view while playing.
 
 ## Important limitation
-This is a side-by-side duplicated image, not true stereoscopic VR. Both halves show the same camera image, so it does not create binocular depth or separate left/right eye perspectives. It also does not add head/roll tracking.
+This version duplicates the same finished camera image into both panels. It is a split-screen presentation, not true stereoscopic VR: it does not render separate left/right camera perspectives or create binocular depth. It also does not add head/roll tracking.
 
 ## Build on GitHub
 1. Open the repository's **Actions** tab.

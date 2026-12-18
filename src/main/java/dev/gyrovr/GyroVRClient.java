@@ -1,5 +1,6 @@
 package dev.gyrovr;
 
+import dev.gyrovr.mixin.ScreenAccessor;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
@@ -50,14 +51,16 @@ public final class GyroVRClient implements ClientModInitializer {
 
             int x = scaledWidth / 2 - 100;
             int y = scaledHeight - 52;
-            screen.addDrawableChild(ButtonWidget.builder(
+            ButtonWidget button = ButtonWidget.builder(
                     settingLabel(),
-                    button -> {
+                    widget -> {
                         boolean enabled = SplitScreenRenderer.toggle();
                         saveSetting(enabled);
-                        button.setMessage(settingLabel());
+                        widget.setMessage(settingLabel());
                     }
-            ).dimensions(x, y, 200, 20).build());
+            ).dimensions(x, y, 200, 20).build();
+
+            ((ScreenAccessor) screen).gyrovr$addDrawableChild(button);
         });
     }
 

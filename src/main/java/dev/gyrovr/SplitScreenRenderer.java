@@ -92,6 +92,7 @@ public final class SplitScreenRenderer {
 
         // The black canvas creates the empty space around the two separate VR viewports.
         context.fill(0, 0, screenWidth, screenHeight, 0xFF000000);
+        context.draw();
 
         int halfWidth = screenWidth / 2;
         int maxSquare = Math.max(1, Math.min(halfWidth - 12, screenHeight - 12));
@@ -118,6 +119,7 @@ public final class SplitScreenRenderer {
         context.fill(x - border, y - border, x + 1, bottom + border, 0xFF858585);
         context.fill(x - border, bottom - 1, right + border, bottom + border, 0xFF151515);
         context.fill(right - 1, y - border, right + border, bottom + border, 0xFF151515);
+        context.draw();
 
         float u0 = 0.0f, u1 = 1.0f, v0 = 0.0f, v1 = 1.0f;
         if (fbWidth > fbHeight) {
